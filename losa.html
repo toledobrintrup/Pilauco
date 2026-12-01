@@ -186,7 +186,7 @@ details.areas[open] summary::before{content:"▾ ";}
 <body>
 <div class="app">
 <header class="top">
-  <script src="menu.js?v=V159" data-vista="losa"></script>
+  <script src="menu.js?v=V160" data-vista="losa"></script>
   <h1>Losa colaborante <small>Entrepiso de 15 cm · marco C, placa Instadeck 0,8, pernos, malla C-188, suples y hormigón</small></h1>
 </header>
 <div class="main">
@@ -353,13 +353,13 @@ details.areas[open] summary::before{content:"▾ ";}
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="nav3d.js?v=V159"></script>
+<script src="nav3d.js?v=V160"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
-<script src="placa3d.js?v=V159"></script>
-<script src="estructura.js?v=V159"></script>
-<script src="losa.js?v=V159"></script>
-<script src="alzaprimas.js?v=V159"></script>
-<script src="suples.js?v=V159"></script>
+<script src="placa3d.js?v=V160"></script>
+<script src="estructura.js?v=V160"></script>
+<script src="losa.js?v=V160"></script>
+<script src="alzaprimas.js?v=V160"></script>
+<script src="suples.js?v=V160"></script>
 <script>
 (function () {
 'use strict';
@@ -470,7 +470,7 @@ const HC = ESP - PL.alto / 10;   // hormigón sobre la cresta (cm)
     ['Alzaprimas', (L.alzaprimas || []).reduce((t, l) => t + (l.puntales || []).length, 0) + ' palos', `${ALZ_A ? 'Pino 3x9 seco, en' : 'En'} ${(L.alzaprimas || []).length} líneas`],
     ['Malla C-188', MA_N + ' paneles', `2,60 × 5,00 m · ≈ ${miles(MA_N * (L.malla ? L.malla.kg_panel : 39.03))} kg`],
     SU ? ['Suples', miles(SU.total.n) + ' suples', `${Object.keys(SU.por_diametro).map(d => 'ø' + d).join(', ').replace(/, ([^,]*)$/, ' y $1')} · ≈ ${miles(SU.total.kg)} kg`] : null,
-    ['Hormigón', '≈ ' + coma(VOL_HORM, 1) + ' m³', 'H25 o más · sin pérdidas'],
+    ['Hormigón G25', '≈ ' + coma(VOL_HORM, 1) + ' m³', 'premezclado y bombeado · sin pérdidas'],
   ].filter(Boolean);
   $('#specs').innerHTML = s.map(([l, v, d]) => `<div class="spec"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join('');
 })();
@@ -704,7 +704,7 @@ dibujarPlaca();
     `<b>Luz máxima sin apoyo:</b> ${fm(L.luz_max_alzaprima, 2)}.`,
     T ? `<b>Palos:</b> pino 3x9 seco, separados ${coma(T.a_min / 100, 2)} a ${coma(T.a_max / 100, 2)} m · ${miles(T.ml)} m de 3x9 en total.` : '',
     T ? `<b>Armado:</b> como tabiques, con solera doble de canto, amarre a media altura, ${T.diagonales} diagonales y ${T.cruces} cruces de lado.` : '',
-    '<b>Cuándo:</b> antes de cargar la placa · se sacan cuando el hormigón alcanza su resistencia.',
+    '<b>Cuándo:</b> antes de cargar la placa · se sacan a los 14 días o más, con probetas de 75 % o más (sección Hormigón).',
   ].filter(Boolean).map(t => `<li>${t}</li>`).join('');
 })();
 
@@ -923,11 +923,18 @@ function dibujarSuples() {   // usa VALLES_C: se llama después de dibujarPerno(
 }
 
 (function hormigon() {
+  // calidad: G25, nivel de confianza 90 %, cono 3 a 8 y solo premezclado (especificaciones técnicas del ingeniero, lámina 06 de la casa); la ficha Instadeck
+  // pide H25 como mínimo (≈ G20), así que manda el G25. Árido de 20 y bombeo: sobre la cresta quedan 8,65 cm con la malla y los pernos (Gabriel, 01-12-2026: «vamos con G25»)
+  const CAM = 7, nCam = Math.ceil(VOL_HORM * 1.05 / CAM);
   $('#kvs-horm').innerHTML = [
-    ['Volumen', `<b>≈ ${coma(VOL_HORM, 1)} m³</b> sin pérdidas · con 5 % más, ≈ ${coma(VOL_HORM * 1.05, 1)} m³`],
-    ['Calidad', 'H25 o más'],
+    ['Pedir', '<b>G25</b>, nivel de confianza 90 % · premezclado · árido de 20 mm · cono 8 cm como máximo · bombeado'],
+    ['Volumen', `<b>≈ ${coma(VOL_HORM, 1)} m³</b> sin pérdidas · con 5 % más, ≈ ${coma(VOL_HORM * 1.05, 1)} m³ (≈ ${nCam} camiones de ${CAM} m³)`],
     ['Altura', `hasta el borde del perfil C: <b>${coma(ESP, 0)} cm</b> desde la base de la placa · ${coma(HC, 2)} cm sobre la cresta`],
     ['Antes de vaciar', 'sellar los extremos de los nervios en los bordes perpendiculares a las planchas'],
+    ['Vaciado', 'en <b>una sola jornada</b>, sin cortar · repartido, sin montones sobre la placa · vibrado'],
+    ['Agua', '<b>nada de agua en obra</b>: si llega duro para la bomba, aditivo de la planta'],
+    ['Curado', 'mojado <b>7 días</b> (o cubierto con polietileno)'],
+    ['Probetas', 'sacar muestras el día del vaciado · las alzaprimas salen a los <b>14 días o más</b> y con <b>75 % o más</b> (≈ 19 MPa)'],
   ].map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join('');
 })();
 
@@ -1381,7 +1388,7 @@ function iniciar3D() {
   MAT.horm = std(dark ? 0x74777D : 0xA9A89F, { roughness: 0.95, metalness: 0, side: T.DoubleSide, clippingPlanes: [planoH] });
   const H_VALLE = PL.alto + 1;   // mm: los valles se llenan hasta 1 mm sobre la cresta; de ahí sube la losa
   const VOL_H = VOL_HORM;   // m³
-  const infoH = `<b>Hormigón</b> · losa de ${coma(ESP, 0)} cm<div class="d">≈ ${coma(VOL_H, 1)} m³ sin pérdidas · llena los valles de la placa y sube ${coma(ESP - PL.alto / 10, 2)} cm sobre la cresta · H25 o más</div>`;
+  const infoH = `<b>Hormigón</b> · losa de ${coma(ESP, 0)} cm<div class="d">≈ ${coma(VOL_H, 1)} m³ sin pérdidas · llena los valles de la placa y sube ${coma(ESP - PL.alto / 10, 2)} cm sobre la cresta · G25</div>`;
   {
     // losa sobre las crestas: el contorno de la losa (por dentro del alma del C), de la cresta a la cara superior
     const rec = (() => {   // contorno corrido 3 mm hacia adentro (cara interior del alma del C)
